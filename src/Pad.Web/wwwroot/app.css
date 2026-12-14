@@ -85,6 +85,7 @@ main > .validation-message { background: #1c1917; }
 /* Home */
 .home { padding: 40px 20px; max-width: 640px; }
 .home h1 { font-size: 22px; font-weight: 500; color: #fbbf24; margin: 0 0 12px; }
+.home h1:focus { outline: none; }
 .home p { color: #a8a29e; line-height: 1.6; margin: 0 0 28px; }
 .open label { display: block; font-size: 12px; color: #78716c; margin-bottom: 8px; }
 .open .row { display: flex; align-items: center; border: 1px solid #44403c; border-radius: 4px; background: #1c1917; }
