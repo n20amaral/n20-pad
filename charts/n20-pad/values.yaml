@@ -22,9 +22,22 @@ database:
   name: ""         # e.g. pad_public
   secretName: ""   # Secret with keys "username" and "password"
 
+# Public: anyone with the pad name. Private: every request needs a Cloudflare Access token
+# (put an Access application in front of the whole hostname too).
+mode: Public
+
+# Required in private mode: the Cloudflare Access application in front of this instance.
+cloudflareAccess:
+  teamDomain: ""   # https://<team>.cloudflareaccess.com
+  audience: ""     # the Access application's AUD tag
+
 pad:
   # Largest pad in UTF-8 bytes. 65536 suits the public instance; give the private one more.
   maxBytes: 65536
+  # Delete pads not saved for this many days; 0 keeps them forever. Public: e.g. 30.
+  expireAfterDays: 0
+  # Saves per client IP per minute, per replica; 0 = no limit. Public: e.g. 60.
+  savesPerMinute: 0
 
 resources:
   requests:
