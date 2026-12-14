@@ -134,14 +134,14 @@ public class PadPageTests : BunitContext
     {
         _store.Pads["shopping"] = "milk";
         var page = Open("shopping");
-        page.Find("textarea").Input("milk, bread");
+        page.Find("textarea").Input("bread");
 
-        _store.Pads["shopping"] = "from the phone";
+        _store.Pads["shopping"] = "phone";
         await _changes.Raise("shopping");
 
-        Assert.Equal("milk, bread", TextOf(page));
+        Assert.Equal("bread", TextOf(page));
         _time.Advance(SaveDelay);
-        page.WaitForAssertion(() => Assert.Equal("milk, bread", _store.Pads["shopping"])); // last write wins
+        page.WaitForAssertion(() => Assert.Equal("bread", _store.Pads["shopping"])); // last write wins
     }
 
     [Fact]

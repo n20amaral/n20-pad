@@ -1,69 +1,143 @@
 @page "/{*Address}"
 @rendermode InteractiveServer
+@implements IAsyncDisposable
 @using System.Text
 @using Microsoft.Extensions.Options
 @inject IPadStore Store
+@inject IPadChanges Changes
+@inject TimeProvider Time
 @inject IOptions<PadOptions> Options
 @inject NavigationManager Navigation
 
-@if (_name is not null && _editContext is not null)
+@if (_name is not null)
 {
     <PageTitle>@_name - n20 pad</PageTitle>
 
     <h1>@_name</h1>
 
-    <EditForm EditContext="_editContext" OnValidSubmit="SaveAsync" FormName="pad">
-        <InputTextArea @bind-Value="_form.Text" aria-label="Pad text" rows="20" />
-        <ValidationMessage For="() => _form.Text" />
-        <button type="submit">Save</button>
-        <p role="status">@_status</p>
-    </EditForm>
+    @* oninput sends each change to the server over Blazor's connection; no JavaScript of our own. *@
+    <textarea aria-label="Pad text" rows="20"
+              @bind="_text" @bind:event="oninput" @bind:after="Typed"></textarea>
+    @if (_error is not null)
+    {
+        <div class="validation-message">@_error</div>
+    }
+    <p role="status">@_status</p>
 }
 
 @code {
+    /// <summary>Saves this long after the last keystroke.</summary>
+    public static readonly TimeSpan SaveDelay = TimeSpan.FromSeconds(1);
+
     /// <summary>Everything after the first slash, e.g. "work/notes".</summary>
     [Parameter] public string? Address { get; set; }
 
     private PadName? _name;
-    private PadForm _form = new();
-    private EditContext? _editContext;
-    private ValidationMessageStore? _messages;
+    private string _text = "";
+    private bool _dirty;          // typed but not saved yet
+    private string? _error;
     private string? _status;
+    private CancellationTokenSource? _pendingSave;
+    private IDisposable? _subscription;
 
     protected override async Task OnParametersSetAsync()
     {
+        _subscription?.Dispose();
         if (!PadName.TryParse(Address, out _name))
         {
             Navigation.NotFound();
             return;
         }
 
-        _form = new PadForm { Text = (await Store.GetAsync(_name!))?.Text ?? "" };
-        _editContext = new EditContext(_form);
-        _messages = new ValidationMessageStore(_editContext);
-        _editContext.OnValidationRequested += (_, _) => Validate();
+        _text = (await Store.GetAsync(_name!))?.Text ?? "";
+        _dirty = false;
+        _error = null;
         _status = null;
-    }
 
-    private void Validate()
-    {
-        _messages!.Clear();
-        var max = Options.Value.MaxBytes;
-        var bytes = Encoding.UTF8.GetByteCount(_form.Text ?? "");
-        if (bytes > max)
+        // Only a live (interactive) page listens; the prerendered HTML is gone after one response.
+        if (RendererInfo.IsInteractive)
         {
-            _messages.Add(new FieldIdentifier(_form, nameof(PadForm.Text)), $"This pad is too long: {bytes:N0} bytes, the limit is {max:N0}.");
+            _subscription = Changes.Subscribe(_name!, () => InvokeAsync(ReloadFromOtherDeviceAsync));
         }
     }
 
-    private async Task SaveAsync()
+    private void Typed()
     {
-        await Store.SaveAsync(_name!, _form.Text ?? "");
-        _status = "Saved";
+        _dirty = true;
+        CancelPendingSave();
+
+        var max = Options.Value.MaxBytes;
+        var bytes = Encoding.UTF8.GetByteCount(_text);
+        if (bytes > max)
+        {
+            _error = $"This pad is too long: {bytes:N0} bytes, the limit is {max:N0}. It is not being saved.";
+            _status = "Not saved";
+            return;
+        }
+
+        _error = null;
+        _status = "Saving…";
+        _pendingSave = new CancellationTokenSource();
+        _ = SaveAfterDelayAsync(_pendingSave.Token);
     }
 
-    private sealed class PadForm
+    private async Task SaveAfterDelayAsync(CancellationToken cancel)
     {
-        public string? Text { get; set; }
+        try
+        {
+            await Task.Delay(SaveDelay, Time, cancel);
+        }
+        catch (OperationCanceledException)
+        {
+            return; // more typing came in, or the page closed
+        }
+
+        await InvokeAsync(SaveNowAsync);
+    }
+
+    private async Task SaveNowAsync()
+    {
+        var text = _text;
+        await Store.SaveAsync(_name!, text);
+        if (_text == text)
+        {
+            _dirty = false;
+            _status = "Saved";
+        }
+        StateHasChanged();
+    }
+
+    private async Task ReloadFromOtherDeviceAsync()
+    {
+        if (_dirty || _name is null)
+        {
+            return; // keep what this device is typing; its save wins
+        }
+
+        var text = (await Store.GetAsync(_name))?.Text ?? "";
+        if (text != _text && !_dirty)
+        {
+            _text = text;
+            _status = "Updated from another device";
+            StateHasChanged();
+        }
+    }
+
+    private void CancelPendingSave()
+    {
+        _pendingSave?.Cancel();
+        _pendingSave?.Dispose();
+        _pendingSave = null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _subscription?.Dispose();
+        var hadPendingSave = _pendingSave is not null;
+        CancelPendingSave();
+        if (hadPendingSave && _dirty && _error is null && _name is not null)
+        {
+            await Store.SaveAsync(_name, _text); // the tab closed less than a second after typing
+        }
     }
 }

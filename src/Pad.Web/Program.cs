@@ -22,6 +22,11 @@ var connectionString = builder.Configuration.GetConnectionString("Pad")
 builder.Services.AddDbContextFactory<PadDbContext>(o => o.UseNpgsql(connectionString));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IPadStore, EfPadStore>();
+// Live sync: one LISTEN connection per replica, shared by all open pad pages.
+builder.Services.AddSingleton(sp => new PostgresPadChanges(
+    connectionString, sp.GetRequiredService<ILogger<PostgresPadChanges>>()));
+builder.Services.AddSingleton<IPadChanges>(sp => sp.GetRequiredService<PostgresPadChanges>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<PostgresPadChanges>());
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PadDbContext>("database", tags: ["ready"]);
