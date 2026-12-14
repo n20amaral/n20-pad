@@ -111,6 +111,17 @@ main > .validation-message { background: #1c1917; }
     cursor: pointer;
 }
 .open .validation-message { padding: 8px 0 0; }
+.quick-form { display: flex; align-items: center; gap: 10px; margin-top: 20px; font-size: 13px; color: #78716c; }
+.quick {
+    padding: 8px 16px;
+    font: inherit;
+    color: #fbbf24;
+    background: transparent;
+    border: 1px solid #44403c;
+    border-radius: 3px;
+    cursor: pointer;
+}
+.quick:hover, .quick:focus-visible { border-color: #fbbf24; outline: none; }
 
 /* Blazor's error bar */
 #blazor-error-ui {

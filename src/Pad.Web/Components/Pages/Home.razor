@@ -1,6 +1,7 @@
 @page "/"
 @using System.ComponentModel.DataAnnotations
 @inject NavigationManager Navigation
+@inject QuickPadNames QuickNames
 
 <PageTitle>n20 pad</PageTitle>
 
@@ -22,6 +23,14 @@
         </div>
         <ValidationMessage For="() => Open!.Name" />
     </EditForm>
+
+    @* Another plain form post: the server picks a free name and redirects to it. *@
+    <form method="post" @formname="quick" @onsubmit="Quick" class="quick-form">
+        <AntiforgeryToken />
+        <span>or</span>
+        <button type="submit" class="quick">Quick pad</button>
+        <span>with a random name</span>
+    </form>
 </main>
 
 @code {
@@ -33,6 +42,12 @@
     private void Go()
     {
         PadName.TryParse(Open?.Name, out var name);
+        Navigation.NavigateTo("/" + name);
+    }
+
+    private async Task Quick()
+    {
+        var name = await QuickNames.NewAsync();
         Navigation.NavigateTo("/" + name);
     }
 
