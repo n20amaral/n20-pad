@@ -15,6 +15,17 @@ service:
   type: ClusterIP
   port: 80
 
+# Required. Postgres, e.g. the CloudNativePG cluster's read-write Service.
+database:
+  host: ""         # e.g. pg-rw.databases.svc
+  port: 5432
+  name: ""         # e.g. pad_public
+  secretName: ""   # Secret with keys "username" and "password"
+
+pad:
+  # Largest pad in UTF-8 bytes. 65536 suits the public instance; give the private one more.
+  maxBytes: 65536
+
 resources:
   requests:
     cpu: 25m

@@ -36,6 +36,10 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+          env:
+            {{- include "n20-pad.databaseEnv" . | nindent 12 }}
+            - name: Pad__MaxBytes
+              value: {{ .Values.pad.maxBytes | int64 | quote }}
           livenessProbe:
             httpGet:
               path: /healthz
