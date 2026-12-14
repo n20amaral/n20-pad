@@ -1,0 +1,63 @@
+suite: public and private instances
+templates:
+  - templates/deployment.yaml
+set:
+  database:
+    host: pg-rw.databases.svc
+    name: pad
+    secretName: pad-db
+tests:
+  - it: runs in public mode by default, with no Cloudflare Access settings
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Pad__Mode, value: Public }
+      - notContains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: CloudflareAccess__TeamDomain }
+          any: true
+
+  - it: passes public limits (expiry and save rate)
+    set:
+      pad: { expireAfterDays: 30, savesPerMinute: 60 }
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Pad__ExpireAfterDays, value: "30" }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Pad__SavesPerMinute, value: "60" }
+
+  - it: in private mode passes the Cloudflare Access application settings
+    set:
+      mode: Private
+      cloudflareAccess: { teamDomain: https://n20space.cloudflareaccess.com, audience: aud-tag }
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Pad__Mode, value: Private }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: CloudflareAccess__TeamDomain, value: https://n20space.cloudflareaccess.com }
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: CloudflareAccess__Audience, value: aud-tag }
+
+  - it: refuses private mode without the Access team domain
+    set:
+      mode: Private
+      cloudflareAccess: { audience: aud-tag }
+    asserts:
+      - failedTemplate: { errorPattern: cloudflareAccess.teamDomain is required in private mode }
+
+  - it: refuses private mode without the Access audience
+    set:
+      mode: Private
+      cloudflareAccess: { teamDomain: https://n20space.cloudflareaccess.com }
+    asserts:
+      - failedTemplate: { errorPattern: cloudflareAccess.audience is required in private mode }
+
+  - it: refuses a mode other than Public or Private
+    set: { mode: Secret }
+    asserts:
+      - failedTemplate: { errorPattern: mode must be Public or Private }
