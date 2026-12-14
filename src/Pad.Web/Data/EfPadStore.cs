@@ -42,6 +42,9 @@ public sealed class EfPadStore(IDbContextFactory<PadDbContext> contexts, TimePro
         await transaction.CommitAsync(ct);
     }
 
-    public Task<int> DeleteNotSavedSinceAsync(DateTimeOffset cutoff, CancellationToken ct = default) =>
-        throw new NotImplementedException();
+    public async Task<int> DeleteNotSavedSinceAsync(DateTimeOffset cutoff, CancellationToken ct = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        return await db.Pads.Where(p => p.UpdatedAt < cutoff).ExecuteDeleteAsync(ct);
+    }
 }

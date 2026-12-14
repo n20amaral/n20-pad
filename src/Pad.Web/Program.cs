@@ -44,6 +44,7 @@ builder.Services.AddSingleton(sp => new PostgresPadChanges(
     connectionString, sp.GetRequiredService<ILogger<PostgresPadChanges>>()));
 builder.Services.AddSingleton<IPadChanges>(sp => sp.GetRequiredService<PostgresPadChanges>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<PostgresPadChanges>());
+builder.Services.AddHostedService<PadExpiry>();
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PadDbContext>("database", tags: ["ready"]);
