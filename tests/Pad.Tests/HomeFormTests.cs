@@ -48,4 +48,22 @@ public class HomeFormTests(PadFactory factory) : IClassFixture<PadFactory>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("validation-message", html);
     }
+
+    [Fact]
+    public async Task Quick_pad_goes_to_a_new_pad_with_a_random_unused_name()
+    {
+        var client = factory.CreateClient(new() { AllowAutoRedirect = false });
+        var home = await client.GetStringAsync("/", Ct);
+        Assert.Contains("<button type=\"submit\" class=\"quick\">Quick pad</button>", home);
+        var token = Regex.Match(home, "name=\"__RequestVerificationToken\" value=\"([^\"]+)\"").Groups[1].Value;
+
+        var response = await client.PostAsync("/", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["_handler"] = "quick",
+            ["__RequestVerificationToken"] = token,
+        }), Ct);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Matches("^/[a-z]+-[a-z]+$", response.Headers.Location?.AbsolutePath);
+    }
 }
