@@ -1,9 +1,127 @@
-/* Placeholder styles; the real design comes in milestone 5 after a preview. */
-body {
-    font-family: system-ui, sans-serif;
-    margin: 2rem;
+/* Design B "Terminal": dark, monospace everywhere. */
+
+/* IBM Plex Mono (SIL OFL 1.1, see fonts/OFL.txt), served from this site. */
+@font-face {
+    font-family: "IBM Plex Mono";
+    src: url("fonts/ibm-plex-mono-500.woff2") format("woff2");
+    font-weight: 500;
+    font-display: swap;
 }
 
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    background: #12110f;
+    color: #e7e5e4;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-weight: 500;
+}
+
+/* Bar: n20 pad / name ............ Public|Private */
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    background: #1c1917;
+    border-bottom: 1px solid #292524;
+}
+
+.brand { color: #a8a29e; font-size: 13px; text-decoration: none; }
+.brand:hover { color: #e7e5e4; }
+.bar h1 { font-size: 15px; font-weight: 500; margin: 0; color: #fbbf24; overflow-wrap: anywhere; }
+.bar h1::before { content: "/ "; color: #78716c; }
+.bar h1:focus { outline: none; }
+
+.badge {
+    margin-left: auto;
+    font-size: 12px;
+    padding: 2px 8px;
+    border: 1px solid #44403c;
+    border-radius: 4px;
+    color: #a8a29e;
+}
+.badge.private { color: #4ade80; border-color: #166534; }
+
+/* Pad: the text area fills the screen between bar and footer. */
+main { flex: 1; display: flex; flex-direction: column; }
+
+textarea {
+    flex: 1;
+    width: 100%;
+    min-height: calc(100dvh - 92px);
+    padding: 20px;
+    font: 500 15px/1.65 "IBM Plex Mono", ui-monospace, monospace;
+    color: #e7e5e4;
+    background: #12110f;
+    border: 0;
+    outline: none;
+    resize: none;
+    caret-color: #fbbf24;
+}
+
+.foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 20px;
+    font-size: 12px;
+    color: #78716c;
+    background: #1c1917;
+    border-top: 1px solid #292524;
+}
+.status:not(:empty)::before { content: "✓ "; color: #4ade80; }
+
+.validation-message { color: #f87171; font-size: 13px; padding: 8px 20px; }
+main > .validation-message { background: #1c1917; }
+
+/* Home */
+.home { padding: 40px 20px; max-width: 640px; }
+.home h1 { font-size: 22px; font-weight: 500; color: #fbbf24; margin: 0 0 12px; }
+.home p { color: #a8a29e; line-height: 1.6; margin: 0 0 28px; }
+.open label { display: block; font-size: 12px; color: #78716c; margin-bottom: 8px; }
+.open .row { display: flex; align-items: center; border: 1px solid #44403c; border-radius: 4px; background: #1c1917; }
+.open .row:focus-within { border-color: #fbbf24; }
+.prompt { padding: 0 4px 0 12px; color: #78716c; }
+.open input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 4px;
+    font: inherit;
+    color: #e7e5e4;
+    background: transparent;
+    border: 0;
+    outline: none;
+}
+.open button {
+    margin: 4px;
+    padding: 8px 16px;
+    font: inherit;
+    color: #12110f;
+    background: #fbbf24;
+    border: 0;
+    border-radius: 3px;
+    cursor: pointer;
+}
+.open .validation-message { padding: 8px 0 0; }
+
+/* Blazor's error bar */
 #blazor-error-ui {
     display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 10px 20px;
+    background: #7f1d1d;
+    color: #fef2f2;
+    font-size: 13px;
 }
+#blazor-error-ui .reload { color: #fef2f2; }
+#blazor-error-ui .dismiss { float: right; cursor: pointer; }

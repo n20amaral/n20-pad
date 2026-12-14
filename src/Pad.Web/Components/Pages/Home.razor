@@ -1,20 +1,28 @@
-@using System.ComponentModel.DataAnnotations
 @page "/"
+@using System.ComponentModel.DataAnnotations
 @inject NavigationManager Navigation
 
 <PageTitle>n20 pad</PageTitle>
 
-<h1>n20 pad</h1>
-<p>Share text between your devices. Pick a name, open the pad, and open the same name on your other device.</p>
+<TopBar />
 
-@* Static rendering: a plain HTML form post, no Blazor connection or JavaScript needed. *@
-<EditForm Model="Open" FormName="open" OnValidSubmit="Go">
-    <DataAnnotationsValidator />
-    <label for="pad-name">Pad name</label>
-    <InputText id="pad-name" @bind-Value="Open!.Name" placeholder="shopping" />
-    <ValidationMessage For="() => Open!.Name" />
-    <button type="submit">Open</button>
-</EditForm>
+<main class="home">
+    <h1>n20 pad</h1>
+    <p>Share text between your devices. Pick a name, open the pad, and open the same name on your other device.</p>
+
+    @* Static rendering: a plain HTML form post, no Blazor connection or JavaScript needed. *@
+    <EditForm Model="Open" FormName="open" OnValidSubmit="Go" class="open">
+        <DataAnnotationsValidator />
+        <label for="pad-name">Pad name</label>
+        <div class="row">
+            <span class="prompt">/</span>
+            <InputText id="pad-name" @bind-Value="Open!.Name" placeholder="shopping"
+                       autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button type="submit">Open</button>
+        </div>
+        <ValidationMessage For="() => Open!.Name" />
+    </EditForm>
+</main>
 
 @code {
     // No initializer: a form post sets this, and may set it to null (BL0008).
