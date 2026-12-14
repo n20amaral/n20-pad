@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Pad.Core/Pad.Core.csproj" />
     <Project Path="src/Pad.Web/Pad.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
