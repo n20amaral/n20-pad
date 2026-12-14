@@ -1,0 +1,96 @@
+suite: database settings
+templates:
+  - templates/deployment.yaml
+  - templates/migrate-job.yaml
+set:
+  database:
+    host: pg-rw.databases.svc
+    name: pad_public
+    secretName: pad-public-db
+tests:
+  - it: builds the connection string from host, port, name and a username/password Secret
+    template: templates/deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DB_HOST, value: pg-rw.databases.svc }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DB_PORT, value: "5432" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DB_NAME, value: pad_public }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_USERNAME
+            valueFrom: { secretKeyRef: { name: pad-public-db, key: username } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom: { secretKeyRef: { name: pad-public-db, key: password } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__Pad
+            value: Host=$(DB_HOST);Port=$(DB_PORT);Database=$(DB_NAME);Username=$(DB_USERNAME);Password=$(DB_PASSWORD)
+
+  - it: passes the pad size limit
+    template: templates/deployment.yaml
+    set:
+      pad: { maxBytes: 1048576 }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Pad__MaxBytes, value: "1048576" }
+
+  - it: refuses to render without the database host
+    template: templates/deployment.yaml
+    set:
+      database: { host: "" }
+    asserts:
+      - failedTemplate: { errorPattern: database.host is required }
+
+  - it: refuses to render without the database name
+    template: templates/deployment.yaml
+    set:
+      database: { name: "" }
+    asserts:
+      - failedTemplate: { errorPattern: database.name is required }
+
+  - it: refuses to render without the database Secret
+    template: templates/deployment.yaml
+    set:
+      database: { secretName: "" }
+    asserts:
+      - failedTemplate: { errorPattern: database.secretName is required }
+
+  - it: migrates the database once per install or upgrade, before the new pods start
+    template: templates/migrate-job.yaml
+    release: { name: pad }
+    chart: { appVersion: 1.2.3 }
+    asserts:
+      - isKind: { of: Job }
+      - equal: { path: metadata.name, value: pad-n20-pad-migrate }
+      - equal:
+          path: metadata.annotations
+          value:
+            helm.sh/hook: pre-install,pre-upgrade
+            helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+      - equal: { path: spec.backoffLimit, value: 3 }
+      - equal: { path: spec.template.spec.restartPolicy, value: Never }
+      - equal: { path: "spec.template.spec.containers[0].image", value: "ghcr.io/n20amaral/n20-pad:1.2.3" }
+      - equal: { path: "spec.template.spec.containers[0].args", value: [--migrate] }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom: { secretKeyRef: { name: pad-public-db, key: password } }
+      - equal: { path: spec.template.spec.automountServiceAccountToken, value: false }
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
