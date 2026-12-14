@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Pad.Core;
+using Pad.Web.Auth;
 using Pad.Web.Components;
 using Pad.Web.Data;
 
@@ -12,6 +13,16 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.Configure<PadOptions>(builder.Configuration.GetSection(PadOptions.Section));
+var mode = builder.Configuration.GetSection(PadOptions.Section).Get<PadOptions>()?.Mode ?? PadMode.Public;
+if (mode == PadMode.Private)
+{
+    builder.Services.AddCloudflareAccessForEverything();
+}
+else
+{
+    builder.Services.AddAuthentication();
+    builder.Services.AddAuthorization();
+}
 
 // A textarea change reaches the server as one SignalR message. Allow the largest pad,
 // even if every character is JSON-escaped (6 bytes), plus room for the envelope.
@@ -57,13 +68,15 @@ app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages:
 // No HTTPS redirection or HSTS: TLS ends at Cloudflare, and cloudflared
 // reaches the pod over plain HTTP inside the cluster.
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
 // Liveness: the process is up. Runs no registered checks, so a broken dependency
 // never makes Kubernetes restart the pod.
-app.MapHealthChecks("/healthz", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/healthz", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 // Readiness: checks tagged "ready" (the database).
-app.MapHealthChecks("/readyz", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") });
+app.MapHealthChecks("/readyz", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") }).AllowAnonymous();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
