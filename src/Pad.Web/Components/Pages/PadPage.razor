@@ -7,6 +7,7 @@
 @inject IPadChanges Changes
 @inject TimeProvider Time
 @inject IOptions<PadOptions> Options
+@inject SaveRateLimiter RateLimiter
 @inject NavigationManager Navigation
 
 @if (_name is not null)
@@ -29,8 +30,20 @@
     /// <summary>Saves this long after the last keystroke.</summary>
     public static readonly TimeSpan SaveDelay = TimeSpan.FromSeconds(1);
 
+    /// <summary>Wait before retrying a save the rate limit refused.</summary>
+    public static readonly TimeSpan RateLimitedRetry = TimeSpan.FromSeconds(10);
+
     /// <summary>Everything after the first slash, e.g. "work/notes".</summary>
     [Parameter] public string? Address { get; set; }
+
+    /// <summary>Only set while prerendering (the first HTTP request), not in the live connection.</summary>
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    /// <summary>
+    /// The visitor's IP for the save rate limit. Read from the first request (Cloudflare's
+    /// CF-Connecting-IP) and carried into the live connection as protected persisted state.
+    /// </summary>
+    [PersistentState] public string? ClientIp { get; set; }
 
     private PadName? _name;
     private string _text = "";
@@ -39,6 +52,15 @@
     private string? _status;
     private CancellationTokenSource? _pendingSave;
     private IDisposable? _subscription;
+
+    protected override void OnInitialized()
+    {
+        if (HttpContext is not null)
+        {
+            ClientIp ??= HttpContext.Request.Headers["CF-Connecting-IP"].FirstOrDefault()
+                ?? HttpContext.Connection.RemoteIpAddress?.ToString();
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -81,11 +103,13 @@
         _ = SaveAfterDelayAsync(_pendingSave.Token);
     }
 
-    private async Task SaveAfterDelayAsync(CancellationToken cancel)
+    private async Task SaveAfterDelayAsync(CancellationToken cancel) => await SaveAfterAsync(SaveDelay, cancel);
+
+    private async Task SaveAfterAsync(TimeSpan delay, CancellationToken cancel)
     {
         try
         {
-            await Task.Delay(SaveDelay, Time, cancel);
+            await Task.Delay(delay, Time, cancel);
         }
         catch (OperationCanceledException)
         {
@@ -97,6 +121,16 @@
 
     private async Task SaveNowAsync()
     {
+        if (!RateLimiter.TryAcquire(ClientIp ?? "unknown"))
+        {
+            _status = "Too many saves; trying again in a moment…";
+            CancelPendingSave();
+            _pendingSave = new CancellationTokenSource();
+            _ = SaveAfterAsync(RateLimitedRetry, _pendingSave.Token);
+            StateHasChanged();
+            return;
+        }
+
         var text = _text;
         await Store.SaveAsync(_name!, text);
         if (_text == text)
