@@ -35,7 +35,7 @@ public class HomePageTests(PadFactory factory) : IClassFixture<PadFactory>
             .ToList();
         Assert.Contains(scripts, src => src.Contains("_framework/blazor.web"));
         Assert.All(scripts, src => Assert.True(
-            src.Contains("_framework/blazor.web") || src.Contains("ReconnectModal.razor"),
+            src.Contains("_framework/blazor.web") || src.StartsWith("Components/Layout/ReconnectModal."),
             $"Unexpected script: {src}"));
     }
 }
