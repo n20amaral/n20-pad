@@ -3,4 +3,8 @@
   <PropertyGroup>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <!-- Release builds from a tag vX.Y.Z pass -p:Version=X.Y.Z (see ci.yml); pages show it in the bar. -->
+  <PropertyGroup>
+    <Version>0.0.0-dev</Version>
+  </PropertyGroup>
 </Project>
