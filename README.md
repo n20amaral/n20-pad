@@ -6,7 +6,7 @@ is there on your other devices. ASP.NET Core 10 + Blazor (Interactive Server), w
 The same image runs as two instances: a **public** one and a **private** one behind Cloudflare Access.
 Data lives in PostgreSQL (CloudNativePG), so any number of replicas on any node see the same pads.
 
-Milestones done: 1 (skeleton, health endpoints, chart), 2 (pads in Postgres), 3 (autosave, live sync between devices and replicas, shared Data Protection keys), 4 (private mode, public expiry and save rate limit).
+Milestones done: 1 (skeleton, health endpoints, chart), 2 (pads in Postgres), 3 (autosave, live sync between devices and replicas, shared Data Protection keys), 4 (private mode, public expiry and save rate limit), 5 (Terminal design: dark, IBM Plex Mono, size counter).
 
 | Path | What |
 | --- | --- |
