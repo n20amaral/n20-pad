@@ -52,7 +52,7 @@
         var bytes = Encoding.UTF8.GetByteCount(_form.Text ?? "");
         if (bytes > max)
         {
-            _messages.Add(() => _form.Text, $"This pad is too long: {bytes:N0} bytes, the limit is {max:N0}.");
+            _messages.Add(new FieldIdentifier(_form, nameof(PadForm.Text)), $"This pad is too long: {bytes:N0} bytes, the limit is {max:N0}.");
         }
     }
 

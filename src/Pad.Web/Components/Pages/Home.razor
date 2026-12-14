@@ -11,17 +11,20 @@
 <EditForm Model="Open" FormName="open" OnValidSubmit="Go">
     <DataAnnotationsValidator />
     <label for="pad-name">Pad name</label>
-    <InputText id="pad-name" @bind-Value="Open.Name" placeholder="shopping" />
-    <ValidationMessage For="() => Open.Name" />
+    <InputText id="pad-name" @bind-Value="Open!.Name" placeholder="shopping" />
+    <ValidationMessage For="() => Open!.Name" />
     <button type="submit">Open</button>
 </EditForm>
 
 @code {
-    [SupplyParameterFromForm] private OpenPad Open { get; set; } = new();
+    // No initializer: a form post sets this, and may set it to null (BL0008).
+    [SupplyParameterFromForm] private OpenPad? Open { get; set; }
+
+    protected override void OnInitialized() => Open ??= new();
 
     private void Go()
     {
-        PadName.TryParse(Open.Name, out var name);
+        PadName.TryParse(Open?.Name, out var name);
         Navigation.NavigateTo("/" + name);
     }
 
