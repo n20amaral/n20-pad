@@ -18,7 +18,17 @@
 <body>
     <Routes />
     <ReconnectModal />
-    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
+    @* Several replicas sit behind Cloudflare Tunnel, which sends each request to any of them. Blazor's default
+       start negotiates over HTTP and then opens a WebSocket with the id it got, which fails when the two land
+       on different pods. One WebSocket with no negotiation stays on the pod that accepted it. *@
+    <script>
+        Blazor.start({
+            circuit: {
+                configureSignalR: builder => builder.withUrl("_blazor", { skipNegotiation: true, transport: 1 })
+            }
+        });
+    </script>
 </body>
 
 </html>

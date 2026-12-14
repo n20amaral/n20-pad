@@ -24,6 +24,9 @@ Milestones done: 1 (skeleton, health endpoints, chart), 2 (pads in Postgres), 3 
   after a failover and then asks every open page to reload, in case it missed something.
 - A page with unsaved typing ignores updates from elsewhere; its own save then wins (last write wins).
 - Data Protection keys (antiforgery, Blazor state) are in Postgres, so all replicas share them.
+- The page opens Blazor's connection as one WebSocket with no negotiate request (`skipNegotiation`, in
+  `App.razor`). Cloudflare Tunnel sends each request to any replica, so a negotiate on one pod followed by a
+  WebSocket on another used to fail; a single WebSocket stays on the pod that accepted it for the whole circuit.
 
 ## Configuration
 
@@ -69,7 +72,10 @@ CI pushes `ghcr.io/n20amaral/n20-pad:latest` and `:sha-<commit>` on every push t
 ## Helm chart and releases
 
 The chart is in `charts/n20-pad`. It runs 2 replicas spread across nodes, a PodDisruptionBudget keeping one up,
-and a ClusterIP Service with `sessionAffinity: ClientIP` because a Blazor Server circuit lives in one pod.
+and a ClusterIP Service with `sessionAffinity: ClientIP`. Behind Cloudflare Tunnel the client IP is a cloudflared
+pod, so that affinity does not pin a browser to a replica: the single-WebSocket start (above) is what keeps a circuit
+on one pod. A reconnect after a dropped connection may reach another replica; for that, put a proxy with cookie
+affinity between cloudflared and the Service.
 No Ingress: Cloudflare Tunnel points at the Service.
 
 Database values are required: `database.host` (e.g. the CloudNativePG `-rw` Service), `database.port` (5432),
