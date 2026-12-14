@@ -46,6 +46,7 @@ builder.Services.AddSingleton<IPadChanges>(sp => sp.GetRequiredService<PostgresP
 builder.Services.AddHostedService(sp => sp.GetRequiredService<PostgresPadChanges>());
 builder.Services.AddHostedService<PadExpiry>();
 builder.Services.AddSingleton<SaveRateLimiter>();
+builder.Services.AddSingleton(sp => new QuickPadNames(sp.GetRequiredService<IPadStore>()));
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PadDbContext>("database", tags: ["ready"]);
