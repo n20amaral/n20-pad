@@ -1,0 +1,19 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<PadOptions> Options
+
+<header class="bar">
+    <a class="brand" href="/">n20 pad</a>
+    @ChildContent
+    @if (Options.Value.Mode == PadMode.Private)
+    {
+        <span class="badge private">Private</span>
+    }
+    else
+    {
+        <span class="badge">Public</span>
+    }
+</header>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

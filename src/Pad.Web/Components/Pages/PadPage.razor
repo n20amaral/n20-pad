@@ -14,16 +14,22 @@
 {
     <PageTitle>@_name - n20 pad</PageTitle>
 
-    <h1>@_name</h1>
+    <TopBar><h1>@_name</h1></TopBar>
 
-    @* oninput sends each change to the server over Blazor's connection; no JavaScript of our own. *@
-    <textarea aria-label="Pad text" rows="20"
-              @bind="_text" @bind:event="oninput" @bind:after="Typed"></textarea>
-    @if (_error is not null)
-    {
-        <div class="validation-message">@_error</div>
-    }
-    <p role="status">@_status</p>
+    <main>
+        @* oninput sends each change to the server over Blazor's connection; no JavaScript of our own. *@
+        <textarea aria-label="Pad text" spellcheck="false" autocorrect="off" autocapitalize="off"
+                  @bind="_text" @bind:event="oninput" @bind:after="Typed"></textarea>
+        @if (_error is not null)
+        {
+            <div class="validation-message">@_error</div>
+        }
+    </main>
+
+    <footer class="foot">
+        <span role="status" class="status">@_status</span>
+        <span class="size">@ByteSize.Format(Encoding.UTF8.GetByteCount(_text)) of @ByteSize.Format(Options.Value.MaxBytes)</span>
+    </footer>
 }
 
 @code {
