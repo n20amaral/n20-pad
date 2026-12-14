@@ -1,6 +1,8 @@
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Pad.Core;
 using Pad.Web.Components.Pages;
 
@@ -8,16 +10,27 @@ namespace Pad.Tests;
 
 public class PadPageTests : BunitContext
 {
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromSeconds(1);
     private readonly FakePadStore _store = new();
+    private readonly FakePadChanges _changes = new();
+    private readonly FakeTimeProvider _time = new();
 
     public PadPageTests()
     {
         Services.AddSingleton<IPadStore>(_store);
+        Services.AddSingleton<IPadChanges>(_changes);
+        Services.AddSingleton<TimeProvider>(_time);
         Services.AddSingleton(Options.Create(new PadOptions { MaxBytes = 10 }));
+        SetRendererInfo(new RendererInfo("Server", isInteractive: true));
     }
 
     private IRenderedComponent<PadPage> Open(string address) =>
         Render<PadPage>(p => p.Add(x => x.Address, address));
+
+    private static string TextOf(IRenderedComponent<PadPage> page) =>
+        page.Find("textarea").GetAttribute("value") ?? page.Find("textarea").TextContent;
+
+    private static string Status(IRenderedComponent<PadPage> page) => page.Find("[role=status]").TextContent;
 
     [Fact]
     public void Shows_the_saved_text()
@@ -26,41 +39,68 @@ public class PadPageTests : BunitContext
 
         var page = Open("shopping");
 
-        Assert.Equal("milk", page.Find("textarea").GetAttribute("value") ?? page.Find("textarea").TextContent);
+        Assert.Equal("milk", TextOf(page));
     }
 
     [Fact]
-    public void Save_stores_the_text_and_says_so()
+    public void Has_no_save_button_because_typing_saves()
     {
         var page = Open("shopping");
 
-        page.Find("textarea").Change("eggs");
-        page.Find("form").Submit();
-
-        Assert.Equal("eggs", _store.Pads["shopping"]);
-        Assert.Contains("Saved", page.Find("[role=status]").TextContent);
+        Assert.Empty(page.FindAll("button"));
     }
 
     [Fact]
-    public void Clearing_the_text_and_saving_deletes_the_pad()
+    public void Typing_saves_one_second_after_the_last_keystroke()
     {
-        _store.Pads["shopping"] = "milk";
         var page = Open("shopping");
 
-        page.Find("textarea").Change("");
-        page.Find("form").Submit();
-
+        page.Find("textarea").Input("eggs");
         Assert.False(_store.Pads.ContainsKey("shopping"));
+        Assert.Contains("Saving", Status(page));
+
+        _time.Advance(SaveDelay);
+
+        page.WaitForAssertion(() => Assert.Equal("eggs", _store.Pads["shopping"]));
+        page.WaitForAssertion(() => Assert.Contains("Saved", Status(page)));
     }
 
     [Fact]
-    public void Text_over_the_size_limit_is_refused_with_a_message()
+    public void Each_keystroke_restarts_the_wait()
+    {
+        var page = Open("shopping");
+
+        page.Find("textarea").Input("e");
+        _time.Advance(TimeSpan.FromMilliseconds(600));
+        page.Find("textarea").Input("eggs");
+        _time.Advance(TimeSpan.FromMilliseconds(600));
+        Assert.False(_store.Pads.ContainsKey("shopping"));
+
+        _time.Advance(TimeSpan.FromMilliseconds(400));
+
+        page.WaitForAssertion(() => Assert.Equal("eggs", _store.Pads["shopping"]));
+    }
+
+    [Fact]
+    public void Clearing_the_text_deletes_the_pad()
     {
         _store.Pads["shopping"] = "milk";
         var page = Open("shopping");
 
-        page.Find("textarea").Change("12345678901"); // 11 bytes, limit is 10
-        page.Find("form").Submit();
+        page.Find("textarea").Input("");
+        _time.Advance(SaveDelay);
+
+        page.WaitForAssertion(() => Assert.False(_store.Pads.ContainsKey("shopping")));
+    }
+
+    [Fact]
+    public void Text_over_the_size_limit_is_not_saved_and_says_why()
+    {
+        _store.Pads["shopping"] = "milk";
+        var page = Open("shopping");
+
+        page.Find("textarea").Input("12345678901"); // 11 bytes, limit is 10
+        _time.Advance(SaveDelay * 2);
 
         Assert.Equal("milk", _store.Pads["shopping"]);
         Assert.Contains("too long", page.Find(".validation-message").TextContent);
@@ -71,9 +111,49 @@ public class PadPageTests : BunitContext
     {
         var page = Open("shopping");
 
-        page.Find("textarea").Change("ééééée"); // 6 characters, 12 UTF-8 bytes
-        page.Find("form").Submit();
+        page.Find("textarea").Input("ééééée"); // 6 characters, 12 UTF-8 bytes
+        _time.Advance(SaveDelay * 2);
 
         Assert.False(_store.Pads.ContainsKey("shopping"));
+    }
+
+    [Fact]
+    public async Task A_save_from_another_device_shows_up()
+    {
+        _store.Pads["shopping"] = "milk";
+        var page = Open("shopping");
+
+        _store.Pads["shopping"] = "milk\neggs";
+        await _changes.Raise("shopping");
+
+        page.WaitForAssertion(() => Assert.Equal("milk\neggs", TextOf(page)));
+    }
+
+    [Fact]
+    public async Task A_save_from_another_device_does_not_overwrite_unsaved_typing()
+    {
+        _store.Pads["shopping"] = "milk";
+        var page = Open("shopping");
+        page.Find("textarea").Input("milk, bread");
+
+        _store.Pads["shopping"] = "from the phone";
+        await _changes.Raise("shopping");
+
+        Assert.Equal("milk, bread", TextOf(page));
+        _time.Advance(SaveDelay);
+        page.WaitForAssertion(() => Assert.Equal("milk, bread", _store.Pads["shopping"])); // last write wins
+    }
+
+    [Fact]
+    public async Task Closing_the_page_saves_pending_typing_and_stops_listening()
+    {
+        var page = Open("shopping");
+        page.Find("textarea").Input("eggs");
+        Assert.Equal(1, _changes.Count("shopping"));
+
+        await DisposeComponentsAsync();
+
+        Assert.Equal("eggs", _store.Pads["shopping"]);
+        Assert.Equal(0, _changes.Count("shopping"));
     }
 }
