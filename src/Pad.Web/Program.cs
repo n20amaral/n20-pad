@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -20,8 +21,18 @@ builder.Services.AddOptions<HubOptions>().Configure<IOptions<PadOptions>>((hub, 
 var connectionString = builder.Configuration.GetConnectionString("Pad")
     ?? throw new InvalidOperationException("ConnectionStrings:Pad is required (env ConnectionStrings__Pad).");
 builder.Services.AddDbContextFactory<PadDbContext>(o => o.UseNpgsql(connectionString));
+// Keys for antiforgery tokens and Blazor's protected state, in Postgres so every replica
+// (and every new pod after a restart) uses the same ones.
+builder.Services.AddDataProtection()
+    .SetApplicationName("n20-pad")
+    .PersistKeysToDbContext<PadDbContext>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IPadStore, EfPadStore>();
+// Live sync: one LISTEN connection per replica, shared by all open pad pages.
+builder.Services.AddSingleton(sp => new PostgresPadChanges(
+    connectionString, sp.GetRequiredService<ILogger<PostgresPadChanges>>()));
+builder.Services.AddSingleton<IPadChanges>(sp => sp.GetRequiredService<PostgresPadChanges>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<PostgresPadChanges>());
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PadDbContext>("database", tags: ["ready"]);

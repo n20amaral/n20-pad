@@ -1,11 +1,16 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Pad.Core;
 
 namespace Pad.Web.Data;
 
-public sealed class PadDbContext(DbContextOptions<PadDbContext> options) : DbContext(options)
+public sealed class PadDbContext(DbContextOptions<PadDbContext> options)
+    : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<PadRow> Pads => Set<PadRow>();
+
+    /// <summary>ASP.NET Data Protection keys, shared by all replicas.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -16,6 +21,14 @@ public sealed class PadDbContext(DbContextOptions<PadDbContext> options) : DbCon
             pad.Property(p => p.Name).HasColumnName("name").HasMaxLength(PadName.MaxLength);
             pad.Property(p => p.Text).HasColumnName("text");
             pad.Property(p => p.UpdatedAt).HasColumnName("updated_at");
+        });
+
+        model.Entity<DataProtectionKey>(key =>
+        {
+            key.ToTable("data_protection_keys");
+            key.Property(k => k.Id).HasColumnName("id");
+            key.Property(k => k.FriendlyName).HasColumnName("friendly_name");
+            key.Property(k => k.Xml).HasColumnName("xml");
         });
     }
 }
