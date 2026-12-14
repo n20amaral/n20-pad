@@ -19,17 +19,26 @@ public sealed class EfPadStore(IDbContextFactory<PadDbContext> contexts, TimePro
     public async Task SaveAsync(PadName name, string text, CancellationToken ct = default)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
         if (string.IsNullOrEmpty(text))
         {
             await db.Pads.Where(p => p.Name == name.Value).ExecuteDeleteAsync(ct);
-            return;
+        }
+        else
+        {
+            // One atomic upsert: two replicas creating the same pad at once cannot collide.
+            var now = time.GetUtcNow();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO pads (name, text, updated_at) VALUES ({name.Value}, {text}, {now})
+                ON CONFLICT (name) DO UPDATE SET text = EXCLUDED.text, updated_at = EXCLUDED.updated_at
+                """, ct);
         }
 
-        // One atomic upsert: two replicas creating the same pad at once cannot collide.
-        var now = time.GetUtcNow();
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO pads (name, text, updated_at) VALUES ({name.Value}, {text}, {now})
-            ON CONFLICT (name) DO UPDATE SET text = EXCLUDED.text, updated_at = EXCLUDED.updated_at
-            """, ct);
+        // Tell every replica (PostgresPadChanges). NOTIFY is delivered only when the
+        // transaction commits, so listeners never see a change that was rolled back.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_notify({PostgresPadChanges.Channel}, {name.Value})", ct);
+        await transaction.CommitAsync(ct);
     }
 }
