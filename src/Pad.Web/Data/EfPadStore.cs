@@ -41,4 +41,7 @@ public sealed class EfPadStore(IDbContextFactory<PadDbContext> contexts, TimePro
             $"SELECT pg_notify({PostgresPadChanges.Channel}, {name.Value})", ct);
         await transaction.CommitAsync(ct);
     }
+
+    public Task<int> DeleteNotSavedSinceAsync(DateTimeOffset cutoff, CancellationToken ct = default) =>
+        throw new NotImplementedException();
 }

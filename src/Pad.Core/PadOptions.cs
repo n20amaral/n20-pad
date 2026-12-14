@@ -10,6 +10,9 @@ public sealed class PadOptions
 
     /// <summary>Public: anyone with the pad name. Private: only people Cloudflare Access lets in.</summary>
     public PadMode Mode { get; set; } = PadMode.Public;
+
+    /// <summary>Deletes pads not saved for this many days. 0 keeps pads forever (the private instance).</summary>
+    public int ExpireAfterDays { get; set; }
 }
 
 public enum PadMode
