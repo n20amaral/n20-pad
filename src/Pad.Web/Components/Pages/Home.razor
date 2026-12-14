@@ -1,6 +1,37 @@
+@using System.ComponentModel.DataAnnotations
 @page "/"
+@inject NavigationManager Navigation
 
 <PageTitle>n20 pad</PageTitle>
 
 <h1>n20 pad</h1>
-<p>Share text between your devices. Opening pads comes in the next milestone.</p>
+<p>Share text between your devices. Pick a name, open the pad, and open the same name on your other device.</p>
+
+@* Static rendering: a plain HTML form post, no Blazor connection or JavaScript needed. *@
+<EditForm Model="Open" FormName="open" OnValidSubmit="Go">
+    <DataAnnotationsValidator />
+    <label for="pad-name">Pad name</label>
+    <InputText id="pad-name" @bind-Value="Open!.Name" placeholder="shopping" />
+    <ValidationMessage For="() => Open!.Name" />
+    <button type="submit">Open</button>
+</EditForm>
+
+@code {
+    // No initializer: a form post sets this, and may set it to null (BL0008).
+    [SupplyParameterFromForm] private OpenPad? Open { get; set; }
+
+    protected override void OnInitialized() => Open ??= new();
+
+    private void Go()
+    {
+        PadName.TryParse(Open?.Name, out var name);
+        Navigation.NavigateTo("/" + name);
+    }
+
+    private sealed class OpenPad
+    {
+        [Required(ErrorMessage = "Type a name for the pad.")]
+        [ValidPadName]
+        public string? Name { get; set; }
+    }
+}

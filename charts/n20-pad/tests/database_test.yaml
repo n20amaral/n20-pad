@@ -1,0 +1,62 @@
+suite: database settings
+templates:
+  - templates/deployment.yaml
+set:
+  database:
+    host: pg-rw.databases.svc
+    name: pad_public
+    secretName: pad-public-db
+tests:
+  - it: builds the connection string from host, port, name and a username/password Secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DB_HOST, value: pg-rw.databases.svc }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DB_PORT, value: "5432" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DB_NAME, value: pad_public }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_USERNAME
+            valueFrom: { secretKeyRef: { name: pad-public-db, key: username } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_PASSWORD
+            valueFrom: { secretKeyRef: { name: pad-public-db, key: password } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__Pad
+            value: Host=$(DB_HOST);Port=$(DB_PORT);Database=$(DB_NAME);Username=$(DB_USERNAME);Password=$(DB_PASSWORD)
+
+  - it: passes the pad size limit
+    set:
+      pad: { maxBytes: 1048576 }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Pad__MaxBytes, value: "1048576" }
+
+  - it: refuses to render without the database host
+    set:
+      database: { host: "" }
+    asserts:
+      - failedTemplate: { errorPattern: database.host is required }
+
+  - it: refuses to render without the database name
+    set:
+      database: { name: "" }
+    asserts:
+      - failedTemplate: { errorPattern: database.name is required }
+
+  - it: refuses to render without the database Secret
+    set:
+      database: { secretName: "" }
+    asserts:
+      - failedTemplate: { errorPattern: database.secretName is required }
+

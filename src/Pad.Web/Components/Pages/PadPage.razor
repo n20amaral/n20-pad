@@ -1,0 +1,69 @@
+@page "/{*Address}"
+@rendermode InteractiveServer
+@using System.Text
+@using Microsoft.Extensions.Options
+@inject IPadStore Store
+@inject IOptions<PadOptions> Options
+@inject NavigationManager Navigation
+
+@if (_name is not null && _editContext is not null)
+{
+    <PageTitle>@_name - n20 pad</PageTitle>
+
+    <h1>@_name</h1>
+
+    <EditForm EditContext="_editContext" OnValidSubmit="SaveAsync" FormName="pad">
+        <InputTextArea @bind-Value="_form.Text" aria-label="Pad text" rows="20" />
+        <ValidationMessage For="() => _form.Text" />
+        <button type="submit">Save</button>
+        <p role="status">@_status</p>
+    </EditForm>
+}
+
+@code {
+    /// <summary>Everything after the first slash, e.g. "work/notes".</summary>
+    [Parameter] public string? Address { get; set; }
+
+    private PadName? _name;
+    private PadForm _form = new();
+    private EditContext? _editContext;
+    private ValidationMessageStore? _messages;
+    private string? _status;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!PadName.TryParse(Address, out _name))
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        _form = new PadForm { Text = (await Store.GetAsync(_name!))?.Text ?? "" };
+        _editContext = new EditContext(_form);
+        _messages = new ValidationMessageStore(_editContext);
+        _editContext.OnValidationRequested += (_, _) => Validate();
+        _status = null;
+    }
+
+    private void Validate()
+    {
+        _messages!.Clear();
+        var max = Options.Value.MaxBytes;
+        var bytes = Encoding.UTF8.GetByteCount(_form.Text ?? "");
+        if (bytes > max)
+        {
+            _messages.Add(new FieldIdentifier(_form, nameof(PadForm.Text)), $"This pad is too long: {bytes:N0} bytes, the limit is {max:N0}.");
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        await Store.SaveAsync(_name!, _form.Text ?? "");
+        _status = "Saved";
+    }
+
+    private sealed class PadForm
+    {
+        public string? Text { get; set; }
+    }
+}
