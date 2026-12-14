@@ -9,8 +9,8 @@ public class PadStoreTests(PostgresDatabase database) : IClassFixture<PostgresDa
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 14, 10, 0, 0, TimeSpan.Zero));
 
-    // Each store gets its own DbContext, like two app replicas on different nodes.
-    private EfPadStore NewStore() => new(database.CreateContext(), _time);
+    // Each store is separate, like two app replicas on different nodes.
+    private EfPadStore NewStore() => new(database.Contexts, _time);
 
     private static PadName Name(string value)
     {

@@ -1,13 +1,42 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Pad.Core;
 using Pad.Web.Components;
+using Pad.Web.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
-builder.Services.AddHealthChecks();
+builder.Services.Configure<PadOptions>(builder.Configuration.GetSection(PadOptions.Section));
+
+// A textarea change reaches the server as one SignalR message. Allow the largest pad,
+// even if every character is JSON-escaped (6 bytes), plus room for the envelope.
+builder.Services.AddOptions<HubOptions>().Configure<IOptions<PadOptions>>((hub, pad) =>
+    hub.MaximumReceiveMessageSize = pad.Value.MaxBytes * 6L + 32 * 1024);
+
+var connectionString = builder.Configuration.GetConnectionString("Pad")
+    ?? throw new InvalidOperationException("ConnectionStrings:Pad is required (env ConnectionStrings__Pad).");
+builder.Services.AddDbContextFactory<PadDbContext>(o => o.UseNpgsql(connectionString));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IPadStore, EfPadStore>();
+
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<PadDbContext>("database", tags: ["ready"]);
 
 var app = builder.Build();
+
+// `--migrate`: apply database migrations and exit. The Helm chart runs this once per
+// release in a Job, so several replicas never migrate at the same time.
+// Locally: dotnet run --project src/Pad.Web -- --migrate
+if (args.Contains("--migrate"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<PadDbContext>().Database.MigrateAsync();
+    return;
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -22,7 +51,7 @@ app.UseAntiforgery();
 // Liveness: the process is up. Runs no registered checks, so a broken dependency
 // never makes Kubernetes restart the pod.
 app.MapHealthChecks("/healthz", new HealthCheckOptions { Predicate = _ => false });
-// Readiness: checks tagged "ready" (the database, from milestone 2).
+// Readiness: checks tagged "ready" (the database).
 app.MapHealthChecks("/readyz", new HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") });
 
 app.MapStaticAssets();

@@ -36,7 +36,7 @@ public class HomeFormTests(PadFactory factory) : IClassFixture<PadFactory>
         var response = await SubmitName("Work/Notes");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/work/notes", response.Headers.Location?.OriginalString);
+        Assert.Equal("/work/notes", response.Headers.Location?.AbsolutePath);
     }
 
     [Fact]

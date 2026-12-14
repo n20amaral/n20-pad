@@ -23,6 +23,13 @@ public sealed class PostgresDatabase : IAsyncLifetime
     public PadDbContext CreateContext() =>
         new(new DbContextOptionsBuilder<PadDbContext>().UseNpgsql(ConnectionString).Options);
 
+    public IDbContextFactory<PadDbContext> Contexts => new ContextFactory(this);
+
+    private sealed class ContextFactory(PostgresDatabase database) : IDbContextFactory<PadDbContext>
+    {
+        public PadDbContext CreateDbContext() => database.CreateContext();
+    }
+
     public async ValueTask InitializeAsync()
     {
         await using var db = CreateContext();

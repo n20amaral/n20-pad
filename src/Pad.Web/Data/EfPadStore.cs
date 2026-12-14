@@ -3,16 +3,22 @@ using Pad.Core;
 
 namespace Pad.Web.Data;
 
-public sealed class EfPadStore(PadDbContext db, TimeProvider time) : IPadStore
+/// <summary>
+/// Pads in Postgres. A new DbContext per call: a Blazor Server circuit lives for minutes or hours,
+/// and a DbContext must not be shared that long or used by two calls at once.
+/// </summary>
+public sealed class EfPadStore(IDbContextFactory<PadDbContext> contexts, TimeProvider time) : IPadStore
 {
     public async Task<PadContent?> GetAsync(PadName name, CancellationToken ct = default)
     {
+        await using var db = await contexts.CreateDbContextAsync(ct);
         var row = await db.Pads.AsNoTracking().SingleOrDefaultAsync(p => p.Name == name.Value, ct);
         return row is null ? null : new PadContent(row.Text, row.UpdatedAt);
     }
 
     public async Task SaveAsync(PadName name, string text, CancellationToken ct = default)
     {
+        await using var db = await contexts.CreateDbContextAsync(ct);
         if (string.IsNullOrEmpty(text))
         {
             await db.Pads.Where(p => p.Name == name.Value).ExecuteDeleteAsync(ct);

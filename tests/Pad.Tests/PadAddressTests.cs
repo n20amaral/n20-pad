@@ -14,8 +14,7 @@ public class PadAddressTests(PadFactory factory) : IClassFixture<PadFactory>
     private async Task Seed(string name, string text)
     {
         Assert.True(PadName.TryParse(name, out var padName));
-        await using var db = factory.Database.CreateContext();
-        await new EfPadStore(db, TimeProvider.System).SaveAsync(padName!, text, Ct);
+        await new EfPadStore(factory.Database.Contexts, TimeProvider.System).SaveAsync(padName!, text, Ct);
     }
 
     [Theory]
