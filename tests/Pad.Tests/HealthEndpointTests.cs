@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Hosting;
 using System.Net;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,5 +40,23 @@ public class HealthEndpointTests(PadFactory factory) : IClassFixture<PadFactory>
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, readyz.StatusCode);
         Assert.Equal(HttpStatusCode.OK, healthz.StatusCode);
+    }
+}
+
+public class ReadinessWithoutDatabaseTests
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task Unreachable_database_makes_readyz_503_but_leaves_healthz_200()
+    {
+        // Nothing listens on port 1, like a Postgres primary in the middle of a failover.
+        await using var factory = new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>()
+            .WithWebHostBuilder(b => b.UseSetting(
+                "ConnectionStrings:Pad", "Host=127.0.0.1;Port=1;Username=x;Password=x;Timeout=2"));
+        var client = factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/readyz", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/healthz", Ct)).StatusCode);
     }
 }
