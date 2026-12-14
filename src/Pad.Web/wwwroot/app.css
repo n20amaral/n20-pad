@@ -1,0 +1,9 @@
+/* Placeholder styles; the real design comes in milestone 5 after a preview. */
+body {
+    font-family: system-ui, sans-serif;
+    margin: 2rem;
+}
+
+#blazor-error-ui {
+    display: none;
+}
