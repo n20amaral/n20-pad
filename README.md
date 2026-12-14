@@ -6,7 +6,7 @@ is there on your other devices. ASP.NET Core 10 + Blazor (Interactive Server), w
 The same image runs as two instances: a **public** one and a **private** one behind Cloudflare Access.
 Data lives in PostgreSQL (CloudNativePG), so any number of replicas on any node see the same pads.
 
-Milestones done: 1 (skeleton, health endpoints, chart), 2 (pads in Postgres, save button). Autosave and live sync come in milestone 3.
+Milestones done: 1 (skeleton, health endpoints, chart), 2 (pads in Postgres), 3 (autosave, live sync between devices and replicas, shared Data Protection keys).
 
 | Path | What |
 | --- | --- |
@@ -14,6 +14,16 @@ Milestones done: 1 (skeleton, health endpoints, chart), 2 (pads in Postgres, sav
 | `/{name}` | The pad, e.g. `/shopping` or `/work/notes` (a-z, 0-9, `-`, `_`, `/`; case-insensitive) |
 | `/healthz` | Liveness: `Healthy` while the process runs |
 | `/readyz` | Readiness: the database answers |
+
+## How live sync works
+
+- Typing sends each change to the server over Blazor's connection (`@bind:event="oninput"`); the page saves
+  1 second after the last keystroke, and right away if the page closes with unsaved typing.
+- Every save runs `pg_notify('pad_changed', <name>)` in the same transaction. Each replica keeps one connection
+  doing `LISTEN pad_changed` (`PostgresPadChanges`) and tells the open pages for that pad to reload. It reconnects
+  after a failover and then asks every open page to reload, in case it missed something.
+- A page with unsaved typing ignores updates from elsewhere; its own save then wins (last write wins).
+- Data Protection keys (antiforgery, Blazor state) are in Postgres, so all replicas share them.
 
 ## Configuration
 
