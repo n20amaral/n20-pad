@@ -13,6 +13,9 @@ public sealed class PadOptions
 
     /// <summary>Deletes pads not saved for this many days. 0 keeps pads forever (the private instance).</summary>
     public int ExpireAfterDays { get; set; }
+
+    /// <summary>Saves allowed per client IP per minute on this replica. 0 = no limit (the private instance).</summary>
+    public int SavesPerMinute { get; set; }
 }
 
 public enum PadMode
