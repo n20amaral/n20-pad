@@ -72,10 +72,11 @@ CI pushes `ghcr.io/n20amaral/n20-pad:latest` and `:sha-<commit>` on every push t
 ## Helm chart and releases
 
 The chart is in `charts/n20-pad`. It runs 2 replicas spread across nodes, a PodDisruptionBudget keeping one up,
-and a ClusterIP Service with `sessionAffinity: ClientIP`. Behind Cloudflare Tunnel the client IP is a cloudflared
-pod, so that affinity does not pin a browser to a replica: the single-WebSocket start (above) is what keeps a circuit
-on one pod. A reconnect after a dropped connection may reach another replica; for that, put a proxy with cookie
-affinity between cloudflared and the Service.
+and a ClusterIP Service with no session affinity (`service.sessionAffinity`, default `None`). Behind Cloudflare Tunnel
+the client IP is a cloudflared pod, so ClientIP affinity would not pin a browser to a replica: the single-WebSocket
+start (above) is what keeps a circuit on one pod. So that a reconnect after a dropped connection returns to the same
+pod, homelab-gitops puts cookie stickiness on Cilium's Envoy in front of the Service (a CiliumEnvoyConfig with a
+Maglev cookie hash); Cilium refuses that redirect for Services with ClientIP affinity, hence `None`.
 No Ingress: Cloudflare Tunnel points at the Service.
 
 Database values are required: `database.host` (e.g. the CloudNativePG `-rw` Service), `database.port` (5432),

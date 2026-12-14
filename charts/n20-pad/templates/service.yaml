@@ -6,9 +6,10 @@ metadata:
     {{- include "n20-pad.labels" . | nindent 4 }}
 spec:
   type: {{ .Values.service.type }}
-  # A Blazor Server circuit lives in one pod, so keep each client on the same pod.
-  # Clients reach us through cloudflared, so "client" here is a cloudflared pod.
-  sessionAffinity: ClientIP
+  # None by default. A Blazor circuit lives in one pod, but behind cloudflared the "client IP" is a
+  # cloudflared pod, so ClientIP affinity pins nothing useful; the page's single WebSocket keeps a circuit on
+  # one pod, and homelab-gitops adds cookie stickiness on Cilium's Envoy, which Cilium refuses for ClientIP.
+  sessionAffinity: {{ .Values.service.sessionAffinity }}
   ports:
     - name: http
       port: {{ .Values.service.port }}
