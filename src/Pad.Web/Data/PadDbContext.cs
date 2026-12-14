@@ -21,6 +21,7 @@ public sealed class PadDbContext(DbContextOptions<PadDbContext> options)
             pad.Property(p => p.Name).HasColumnName("name").HasMaxLength(PadName.MaxLength);
             pad.Property(p => p.Text).HasColumnName("text");
             pad.Property(p => p.UpdatedAt).HasColumnName("updated_at");
+            pad.HasIndex(p => p.UpdatedAt); // expiry deletes by age
         });
 
         model.Entity<DataProtectionKey>(key =>

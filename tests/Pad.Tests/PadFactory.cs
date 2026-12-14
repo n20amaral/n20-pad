@@ -13,6 +13,14 @@ public class PadFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder.UseSetting("ConnectionStrings:Pad", Database.ConnectionString);
 
+    /// <summary>Sends requests as Cloudflare Access would, with a valid token for <paramref name="email"/>.</summary>
+    public HttpClient CreateSignedInClient(string email = "owner@example.com")
+    {
+        var client = CreateClient(new() { AllowAutoRedirect = false });
+        client.DefaultRequestHeaders.Add("Cf-Access-Jwt-Assertion", TestTokens.Create(email));
+        return client;
+    }
+
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();

@@ -87,4 +87,20 @@ public class PadStoreTests(PostgresDatabase database) : IClassFixture<PostgresDa
 
         Assert.Contains((await NewStore().GetAsync(name, Ct))!.Text, texts);
     }
+
+    [Fact]
+    public async Task Pads_not_saved_since_the_cutoff_are_deleted_and_newer_ones_kept()
+    {
+        var old = UniqueName();
+        var recent = UniqueName();
+        await NewStore().SaveAsync(old, "old", Ct);
+        _time.Advance(TimeSpan.FromDays(10));
+        await NewStore().SaveAsync(recent, "recent", Ct);
+
+        var deleted = await NewStore().DeleteNotSavedSinceAsync(_time.GetUtcNow().AddDays(-5), Ct);
+
+        Assert.True(deleted >= 1);
+        Assert.Null(await NewStore().GetAsync(old, Ct));
+        Assert.NotNull(await NewStore().GetAsync(recent, Ct));
+    }
 }

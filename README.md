@@ -6,7 +6,7 @@ is there on your other devices. ASP.NET Core 10 + Blazor (Interactive Server), w
 The same image runs as two instances: a **public** one and a **private** one behind Cloudflare Access.
 Data lives in PostgreSQL (CloudNativePG), so any number of replicas on any node see the same pads.
 
-Milestones done: 1 (skeleton, health endpoints, chart), 2 (pads in Postgres), 3 (autosave, live sync between devices and replicas, shared Data Protection keys).
+Milestones done: 1 (skeleton, health endpoints, chart), 2 (pads in Postgres), 3 (autosave, live sync between devices and replicas, shared Data Protection keys), 4 (private mode, public expiry and save rate limit).
 
 | Path | What |
 | --- | --- |
@@ -30,7 +30,16 @@ Milestones done: 1 (skeleton, health endpoints, chart), 2 (pads in Postgres), 3 
 | Setting | Env var | What |
 | --- | --- | --- |
 | `ConnectionStrings:Pad` | `ConnectionStrings__Pad` | Npgsql connection string. Required. |
+| `Pad:Mode` | `Pad__Mode` | `Public` (default) or `Private`. |
+| `CloudflareAccess:TeamDomain` | `CloudflareAccess__TeamDomain` | Private mode: `https://<team>.cloudflareaccess.com` (also the token issuer). Required. |
+| `CloudflareAccess:Audience` | `CloudflareAccess__Audience` | Private mode: the Access application's AUD tag. Required. |
 | `Pad:MaxBytes` | `Pad__MaxBytes` | Largest pad in UTF-8 bytes (default 65536). |
+| `Pad:ExpireAfterDays` | `Pad__ExpireAfterDays` | Delete pads not saved for this many days, checked hourly (default 0 = never). |
+| `Pad:SavesPerMinute` | `Pad__SavesPerMinute` | Saves per client IP (`CF-Connecting-IP`) per minute, per replica (default 0 = no limit). |
+
+In **private mode** every request except `/healthz` and `/readyz` needs a valid `Cf-Access-Jwt-Assertion`
+(right issuer, audience and signature from the team's certs), so even a tunnel or Access misconfiguration exposes
+nothing. Who may log in is the Access policy's job. The app refuses to start in private mode without both settings.
 
 ## Develop
 
@@ -66,7 +75,16 @@ No Ingress: Cloudflare Tunnel points at the Service.
 Database values are required: `database.host` (e.g. the CloudNativePG `-rw` Service), `database.port` (5432),
 `database.name`, and `database.secretName` (a Secret with `username` and `password`). Each install or upgrade
 first runs a `pre-install,pre-upgrade` hook Job with `--migrate`, so replicas never migrate concurrently.
-`pad.maxBytes` sets the size limit.
+`mode` (`Public`/`Private`), `cloudflareAccess.teamDomain` and `.audience` (required when private), and
+`pad.maxBytes`, `pad.expireAfterDays`, `pad.savesPerMinute` configure each instance. Suggested values:
+
+| | Public | Private |
+| --- | --- | --- |
+| `mode` | `Public` | `Private` |
+| `pad.maxBytes` | `65536` | `1048576` |
+| `pad.expireAfterDays` | `30` | `0` |
+| `pad.savesPerMinute` | `60` | `0` |
+| `database.name` | `pad_public` | `pad_private` |
 
 To release, push a tag `vX.Y.Z`. CI then publishes image `ghcr.io/n20amaral/n20-pad:X.Y.Z` and chart
 `oci://ghcr.io/n20amaral/charts/n20-pad` version `X.Y.Z` (appVersion `X.Y.Z`).

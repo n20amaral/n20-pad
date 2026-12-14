@@ -14,13 +14,15 @@ public class PadPageTests : BunitContext
     private readonly FakePadStore _store = new();
     private readonly FakePadChanges _changes = new();
     private readonly FakeTimeProvider _time = new();
+    private readonly PadOptions _options = new() { MaxBytes = 10 };
 
     public PadPageTests()
     {
         Services.AddSingleton<IPadStore>(_store);
         Services.AddSingleton<IPadChanges>(_changes);
         Services.AddSingleton<TimeProvider>(_time);
-        Services.AddSingleton(Options.Create(new PadOptions { MaxBytes = 10 }));
+        Services.AddSingleton(Options.Create(_options));
+        Services.AddSingleton<SaveRateLimiter>();
         SetRendererInfo(new RendererInfo("Server", isInteractive: true));
     }
 
@@ -155,5 +157,24 @@ public class PadPageTests : BunitContext
 
         Assert.Equal("eggs", _store.Pads["shopping"]);
         Assert.Equal(0, _changes.Count("shopping"));
+    }
+
+    [Fact]
+    public void Too_many_saves_wait_and_retry_instead_of_failing()
+    {
+        _options.SavesPerMinute = 1;
+        var page = Open("shopping");
+        page.Find("textarea").Input("one");
+        _time.Advance(SaveDelay);
+        page.WaitForAssertion(() => Assert.Equal("one", _store.Pads["shopping"]));
+
+        page.Find("textarea").Input("two");
+        _time.Advance(SaveDelay);
+
+        page.WaitForAssertion(() => Assert.Contains("Too many saves", Status(page)));
+        Assert.Equal("one", _store.Pads["shopping"]);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        page.WaitForAssertion(() => Assert.Equal("two", _store.Pads["shopping"]));
     }
 }

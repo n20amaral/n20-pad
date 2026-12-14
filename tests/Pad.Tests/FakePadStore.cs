@@ -18,4 +18,12 @@ public sealed class FakePadStore : IPadStore
         else Pads[name.Value] = text;
         return Task.CompletedTask;
     }
+
+    public List<DateTimeOffset> DeleteCutoffs { get; } = [];
+
+    public Task<int> DeleteNotSavedSinceAsync(DateTimeOffset cutoff, CancellationToken ct = default)
+    {
+        lock (DeleteCutoffs) DeleteCutoffs.Add(cutoff);
+        return Task.FromResult(0);
+    }
 }

@@ -62,6 +62,8 @@ namespace Pad.Web.Data.Migrations
 
                     b.HasKey("Name");
 
+                    b.HasIndex("UpdatedAt");
+
                     b.ToTable("pads", (string)null);
                 });
 #pragma warning restore 612, 618

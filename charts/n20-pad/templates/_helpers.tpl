@@ -40,3 +40,11 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
 - name: ConnectionStrings__Pad
   value: Host=$(DB_HOST);Port=$(DB_PORT);Database=$(DB_NAME);Username=$(DB_USERNAME);Password=$(DB_PASSWORD)
 {{- end -}}
+
+{{/* Public or Private, validated. */}}
+{{- define "n20-pad.mode" -}}
+{{- if not (has .Values.mode (list "Public" "Private")) -}}
+{{- fail "mode must be Public or Private" -}}
+{{- end -}}
+{{- .Values.mode -}}
+{{- end -}}

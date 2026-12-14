@@ -40,6 +40,18 @@ spec:
             {{- include "n20-pad.databaseEnv" . | nindent 12 }}
             - name: Pad__MaxBytes
               value: {{ .Values.pad.maxBytes | int64 | quote }}
+            - name: Pad__ExpireAfterDays
+              value: {{ .Values.pad.expireAfterDays | int64 | quote }}
+            - name: Pad__SavesPerMinute
+              value: {{ .Values.pad.savesPerMinute | int64 | quote }}
+            - name: Pad__Mode
+              value: {{ include "n20-pad.mode" . }}
+            {{- if eq (include "n20-pad.mode" .) "Private" }}
+            - name: CloudflareAccess__TeamDomain
+              value: {{ required "cloudflareAccess.teamDomain is required in private mode" .Values.cloudflareAccess.teamDomain | quote }}
+            - name: CloudflareAccess__Audience
+              value: {{ required "cloudflareAccess.audience is required in private mode" .Values.cloudflareAccess.audience | quote }}
+            {{- end }}
           livenessProbe:
             httpGet:
               path: /healthz
