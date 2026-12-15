@@ -181,15 +181,19 @@ public class PadPageTests : BunitContext
     [Fact]
     public void Opening_a_pad_is_not_remembered_by_default()
     {
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
         Open("shopping");
 
         Assert.Empty(_store.Opened);
     }
 
     [Fact]
-    public void Opening_a_pad_is_remembered_once_when_the_recent_list_is_on()
+    public void Loading_a_pad_page_is_remembered_when_the_recent_list_is_on()
     {
+        // Every real page load or link click is an HTTP request that prerenders the page first.
         _options.RecentPads = 10;
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
 
         Open("shopping");
 
@@ -197,11 +201,11 @@ public class PadPageTests : BunitContext
     }
 
     [Fact]
-    public void The_prerendered_first_response_does_not_count_as_an_open()
+    public void The_live_page_does_not_count_again_including_a_resumed_or_reconnected_one()
     {
-        // The browser gets the page twice: prerendered HTML, then the live connection. Count only the live one.
+        // The live connection starts after the prerendered response, and starts again when Blazor resumes a
+        // paused circuit (e.g. a phone tab coming back hours later). Neither is the user opening the pad.
         _options.RecentPads = 10;
-        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
 
         Open("shopping");
 
