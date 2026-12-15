@@ -42,6 +42,9 @@ pad:
   expireAfterDays: 0
   # Saves per client IP per minute, per replica; 0 = no limit. Public: e.g. 60.
   savesPerMinute: 0
+  # How many recently opened pads the home page lists; 0 = off. Keep 0 on the public instance (it would
+  # show everyone's pads); private: e.g. 10.
+  recentPads: 0
 
 resources:
   requests:
