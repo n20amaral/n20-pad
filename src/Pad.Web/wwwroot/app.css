@@ -124,6 +124,34 @@ main > .validation-message { background: #1c1917; }
 }
 .quick:hover, .quick:focus-visible { border-color: #fbbf24; outline: none; }
 
+/* Recently opened pads (private instance only), design B: cards with the first line. */
+.recent { margin-top: 40px; }
+.recent h2 { font-size: 12px; font-weight: 500; color: #78716c; margin: 0 0 10px; }
+.recent ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.recent a {
+    display: block;
+    padding: 12px 14px;
+    border: 1px solid #292524;
+    border-radius: 4px;
+    background: #1c1917;
+    text-decoration: none;
+}
+.recent a:hover, .recent a:focus-visible { border-color: #fbbf24; outline: none; }
+.recent .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.recent .name { color: #fbbf24; overflow-wrap: anywhere; }
+.recent .name::before { content: "/ "; color: #78716c; }
+.recent time { flex: none; color: #78716c; font-size: 12px; }
+.recent .preview {
+    display: block;
+    margin-top: 6px;
+    color: #a8a29e;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.recent .preview:empty { display: none; }
+
 /* Blazor's error bar */
 #blazor-error-ui {
     display: none;

@@ -86,6 +86,12 @@
         if (RendererInfo.IsInteractive)
         {
             _subscription = Changes.Subscribe(_name!, () => InvokeAsync(ReloadFromOtherDeviceAsync));
+
+            // Counted once per visit: the live page, not also the prerendered HTML before it.
+            if (Options.Value.RecentPads > 0)
+            {
+                await Store.MarkOpenedAsync(_name!);
+            }
         }
     }
 
