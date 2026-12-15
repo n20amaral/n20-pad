@@ -86,12 +86,12 @@
         if (RendererInfo.IsInteractive)
         {
             _subscription = Changes.Subscribe(_name!, () => InvokeAsync(ReloadFromOtherDeviceAsync));
-
-            // Counted once per visit: the live page, not also the prerendered HTML before it.
-            if (Options.Value.RecentPads > 0)
-            {
-                await Store.MarkOpenedAsync(_name!);
-            }
+        }
+        else if (Options.Value.RecentPads > 0)
+        {
+            // Counted on the prerendered HTTP response: once per page load or link click. Not in the live page,
+            // which also starts again when Blazor resumes a paused circuit (a tab coming back hours later).
+            await Store.MarkOpenedAsync(_name!);
         }
     }
 
