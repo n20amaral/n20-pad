@@ -9,6 +9,9 @@ public sealed class PadDbContext(DbContextOptions<PadDbContext> options)
 {
     public DbSet<PadRow> Pads => Set<PadRow>();
 
+    /// <summary>When each pad was last opened (recently opened list). A pad can be opened before it has text.</summary>
+    public DbSet<PadOpenRow> PadOpens => Set<PadOpenRow>();
+
     /// <summary>ASP.NET Data Protection keys, shared by all replicas.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
@@ -22,6 +25,15 @@ public sealed class PadDbContext(DbContextOptions<PadDbContext> options)
             pad.Property(p => p.Text).HasColumnName("text");
             pad.Property(p => p.UpdatedAt).HasColumnName("updated_at");
             pad.HasIndex(p => p.UpdatedAt); // expiry deletes by age
+        });
+
+        model.Entity<PadOpenRow>(open =>
+        {
+            open.ToTable("pad_opens");
+            open.HasKey(o => o.Name);
+            open.Property(o => o.Name).HasColumnName("name").HasMaxLength(PadName.MaxLength);
+            open.Property(o => o.OpenedAt).HasColumnName("opened_at");
+            open.HasIndex(o => o.OpenedAt); // newest first
         });
 
         model.Entity<DataProtectionKey>(key =>
@@ -39,4 +51,10 @@ public sealed class PadRow
     public required string Name { get; set; }
     public required string Text { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+}
+
+public sealed class PadOpenRow
+{
+    public required string Name { get; set; }
+    public DateTimeOffset OpenedAt { get; set; }
 }
