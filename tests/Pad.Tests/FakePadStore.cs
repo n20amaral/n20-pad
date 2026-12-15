@@ -26,4 +26,17 @@ public sealed class FakePadStore : IPadStore
         lock (DeleteCutoffs) DeleteCutoffs.Add(cutoff);
         return Task.FromResult(0);
     }
+
+    public List<string> Opened { get; } = [];
+
+    public Task MarkOpenedAsync(PadName name, CancellationToken ct = default)
+    {
+        lock (Opened) Opened.Add(name.Value);
+        return Task.CompletedTask;
+    }
+
+    public List<RecentPad> Recent { get; } = [];
+
+    public Task<IReadOnlyList<RecentPad>> RecentlyOpenedAsync(int count, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<RecentPad>>(Recent.Take(count).ToList());
 }

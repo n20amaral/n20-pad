@@ -47,4 +47,10 @@ public sealed class EfPadStore(IDbContextFactory<PadDbContext> contexts, TimePro
         await using var db = await contexts.CreateDbContextAsync(ct);
         return await db.Pads.Where(p => p.UpdatedAt < cutoff).ExecuteDeleteAsync(ct);
     }
+
+    public Task MarkOpenedAsync(PadName name, CancellationToken ct = default) =>
+        throw new NotImplementedException();
+
+    public Task<IReadOnlyList<RecentPad>> RecentlyOpenedAsync(int count, CancellationToken ct = default) =>
+        throw new NotImplementedException();
 }
