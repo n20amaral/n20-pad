@@ -28,6 +28,20 @@ tests:
           path: "spec.template.spec.containers[0].env"
           content: { name: Pad__SavesPerMinute, value: "60" }
 
+  - it: has no recently opened list by default (public instance)
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Pad__RecentPads, value: "0" }
+
+  - it: pad.recentPads turns the recently opened list on (private instance)
+    set:
+      pad: { recentPads: 10 }
+    asserts:
+      - contains:
+          path: "spec.template.spec.containers[0].env"
+          content: { name: Pad__RecentPads, value: "10" }
+
   - it: in private mode passes the Cloudflare Access application settings
     set:
       mode: Private
