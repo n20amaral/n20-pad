@@ -16,6 +16,12 @@ public sealed class PadOptions
 
     /// <summary>Saves allowed per client IP per minute on this replica. 0 = no limit (the private instance).</summary>
     public int SavesPerMinute { get; set; }
+
+    /// <summary>
+    /// How many recently opened pads the home page lists. 0 (the default) turns the list off and records
+    /// nothing; only the private instance sets it, since on the public one it would show everyone's pads.
+    /// </summary>
+    public int RecentPads { get; set; }
 }
 
 public enum PadMode

@@ -124,6 +124,25 @@ main > .validation-message { background: #1c1917; }
 }
 .quick:hover, .quick:focus-visible { border-color: #fbbf24; outline: none; }
 
+/* Recently opened pads (private instance only), design C: numbered shell history. */
+.recent { margin-top: 40px; font-size: 13px; }
+.recent .cmd { color: #78716c; margin: 0 0 10px; }
+.recent .cmd b { color: #4ade80; font-weight: 500; }
+.recent ol { list-style: none; margin: 0; padding: 0; }
+.recent a {
+    display: grid;
+    grid-template-columns: 2ch 12ch 1fr;
+    gap: 14px;
+    padding: 5px 0;
+    text-decoration: none;
+    color: #e7e5e4;
+}
+.recent .i { color: #57534e; text-align: right; }
+.recent time { color: #78716c; }
+.recent .name { color: #fbbf24; overflow-wrap: anywhere; }
+.recent a:hover .name, .recent a:focus-visible .name { text-decoration: underline; }
+.recent a:focus-visible { outline: none; }
+
 /* Blazor's error bar */
 #blazor-error-ui {
     display: none;

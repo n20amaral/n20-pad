@@ -44,6 +44,24 @@ namespace Pad.Web.Data.Migrations
                     b.ToTable("data_protection_keys", (string)null);
                 });
 
+            modelBuilder.Entity("Pad.Web.Data.PadOpenRow", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.HasKey("Name");
+
+                    b.HasIndex("OpenedAt");
+
+                    b.ToTable("pad_opens", (string)null);
+                });
+
             modelBuilder.Entity("Pad.Web.Data.PadRow", b =>
                 {
                     b.Property<string>("Name")

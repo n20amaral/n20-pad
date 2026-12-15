@@ -45,6 +45,44 @@ public sealed class EfPadStore(IDbContextFactory<PadDbContext> contexts, TimePro
     public async Task<int> DeleteNotSavedSinceAsync(DateTimeOffset cutoff, CancellationToken ct = default)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
-        return await db.Pads.Where(p => p.UpdatedAt < cutoff).ExecuteDeleteAsync(ct);
+        var deleted = await db.Pads.Where(p => p.UpdatedAt < cutoff).ExecuteDeleteAsync(ct);
+        // Forget opens of pads that no longer exist, unless opened after the cutoff (being written now).
+        await db.PadOpens
+            .Where(o => o.OpenedAt < cutoff && !db.Pads.Any(p => p.Name == o.Name))
+            .ExecuteDeleteAsync(ct);
+        return deleted;
+    }
+
+    public async Task MarkOpenedAsync(PadName name, CancellationToken ct = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        var now = time.GetUtcNow();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO pad_opens (name, opened_at) VALUES ({name.Value}, {now})
+            ON CONFLICT (name) DO UPDATE SET opened_at = EXCLUDED.opened_at
+            """, ct);
+    }
+
+    /// <summary>Longest first line shown; longer ones end in an ellipsis.</summary>
+    public const int FirstLineLength = 80;
+
+    public async Task<IReadOnlyList<RecentPad>> RecentlyOpenedAsync(int count, CancellationToken ct = default)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        // Only the start of each text leaves the database; pads can be up to a megabyte.
+        var rows = await db.PadOpens
+            .OrderByDescending(o => o.OpenedAt)
+            .Join(db.Pads, o => o.Name, p => p.Name,
+                (o, p) => new { o.Name, o.OpenedAt, Start = p.Text.Substring(0, 4 * FirstLineLength) })
+            .Take(count)
+            .AsNoTracking()
+            .ToListAsync(ct);
+        return rows.Select(r => new RecentPad(r.Name, FirstLine(r.Start), r.OpenedAt)).ToList();
+    }
+
+    private static string FirstLine(string text)
+    {
+        var line = text.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
+        return line.Length <= FirstLineLength ? line : line[..(FirstLineLength - 1)] + "…";
     }
 }

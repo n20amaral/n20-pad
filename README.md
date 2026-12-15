@@ -39,6 +39,7 @@ Milestones done: 1 (skeleton, health endpoints, chart), 2 (pads in Postgres), 3 
 | `Pad:MaxBytes` | `Pad__MaxBytes` | Largest pad in UTF-8 bytes (default 65536). |
 | `Pad:ExpireAfterDays` | `Pad__ExpireAfterDays` | Delete pads not saved for this many days, checked hourly (default 0 = never). |
 | `Pad:SavesPerMinute` | `Pad__SavesPerMinute` | Saves per client IP (`CF-Connecting-IP`) per minute, per replica (default 0 = no limit). |
+| `Pad:RecentPads` | `Pad__RecentPads` | How many recently opened pads the home page lists (default 0 = off, nothing recorded). Private instance only. |
 
 In **private mode** every request except `/healthz` and `/readyz` needs a valid `Cf-Access-Jwt-Assertion`
 (right issuer, audience and signature from the team's certs), so even a tunnel or Access misconfiguration exposes
@@ -83,7 +84,7 @@ Database values are required: `database.host` (e.g. the CloudNativePG `-rw` Serv
 `database.name`, and `database.secretName` (a Secret with `username` and `password`). Each install or upgrade
 first runs a `pre-install,pre-upgrade` hook Job with `--migrate`, so replicas never migrate concurrently.
 `mode` (`Public`/`Private`), `cloudflareAccess.teamDomain` and `.audience` (required when private), and
-`pad.maxBytes`, `pad.expireAfterDays`, `pad.savesPerMinute` configure each instance. Suggested values:
+`pad.maxBytes`, `pad.expireAfterDays`, `pad.savesPerMinute`, `pad.recentPads` configure each instance. Suggested values:
 
 | | Public | Private |
 | --- | --- | --- |
@@ -91,6 +92,7 @@ first runs a `pre-install,pre-upgrade` hook Job with `--migrate`, so replicas ne
 | `pad.maxBytes` | `65536` | `1048576` |
 | `pad.expireAfterDays` | `30` | `0` |
 | `pad.savesPerMinute` | `60` | `0` |
+| `pad.recentPads` | `0` | `10` |
 | `database.name` | `pad_public` | `pad_private` |
 
 To release, push a tag `vX.Y.Z`. CI then publishes image `ghcr.io/n20amaral/n20-pad:X.Y.Z` and chart

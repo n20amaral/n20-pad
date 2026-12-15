@@ -44,6 +44,8 @@ spec:
               value: {{ .Values.pad.expireAfterDays | int64 | quote }}
             - name: Pad__SavesPerMinute
               value: {{ .Values.pad.savesPerMinute | int64 | quote }}
+            - name: Pad__RecentPads
+              value: {{ .Values.pad.recentPads | int64 | quote }}
             - name: Pad__Mode
               value: {{ include "n20-pad.mode" . }}
             {{- if eq (include "n20-pad.mode" .) "Private" }}

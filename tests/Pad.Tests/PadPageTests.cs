@@ -177,4 +177,34 @@ public class PadPageTests : BunitContext
         _time.Advance(TimeSpan.FromMinutes(1));
         page.WaitForAssertion(() => Assert.Equal("two", _store.Pads["shopping"]));
     }
+
+    [Fact]
+    public void Opening_a_pad_is_not_remembered_by_default()
+    {
+        Open("shopping");
+
+        Assert.Empty(_store.Opened);
+    }
+
+    [Fact]
+    public void Opening_a_pad_is_remembered_once_when_the_recent_list_is_on()
+    {
+        _options.RecentPads = 10;
+
+        Open("shopping");
+
+        Assert.Equal(["shopping"], _store.Opened);
+    }
+
+    [Fact]
+    public void The_prerendered_first_response_does_not_count_as_an_open()
+    {
+        // The browser gets the page twice: prerendered HTML, then the live connection. Count only the live one.
+        _options.RecentPads = 10;
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+
+        Open("shopping");
+
+        Assert.Empty(_store.Opened);
+    }
 }
