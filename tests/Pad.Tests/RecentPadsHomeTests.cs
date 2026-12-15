@@ -33,9 +33,11 @@ public class RecentPadsHomeTests(RecentPadsFactory factory) : IClassFixture<Rece
 
         var html = await factory.CreateClient().GetStringAsync("/", Ct);
 
-        Assert.Contains("Recently opened", html);
-        Assert.Contains("href=\"recipes/bread\"", html);
-        Assert.Contains("500 g flour", html);
+        // Design C "shell history": numbered rows of time and /name; the first line is the hover title.
+        Assert.Contains("aria-label=\"Recently opened\"", html);
+        Assert.Contains("$ history", System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", "")));
+        Assert.Matches("<a href=\"recipes/bread\" title=\"500 g flour\">", html);
+        Assert.Contains(">/recipes/bread<", html);
         Assert.DoesNotContain("350 g water", html);
         Assert.Contains("just now", html);
     }
