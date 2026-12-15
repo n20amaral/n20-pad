@@ -39,22 +39,16 @@
     @if (_recent is { Count: > 0 })
     {
         var now = Time.GetUtcNow();
-        <section class="recent" aria-labelledby="recent-heading">
-            <h2 id="recent-heading">Recently opened</h2>
-            <ul>
-                @foreach (var pad in _recent)
+        <section class="recent" aria-label="Recently opened">
+            <p class="cmd" aria-hidden="true"><b>$</b> history</p>
+            <ol>
+                @foreach (var (pad, i) in _recent.Select((p, i) => (p, i + 1)))
                 {
                     <li>
-                        <a href="@pad.Name">
-                            <span class="top">
-                                <span class="name">@pad.Name</span>
-                                <time datetime="@pad.OpenedAt.ToString("O")">@RelativeTime.Format(pad.OpenedAt, now)</time>
-                            </span>
-                            <span class="preview">@pad.FirstLine</span>
-                        </a>
+                        <a href="@pad.Name" title="@pad.FirstLine"><span class="i" aria-hidden="true">@i</span><time datetime="@pad.OpenedAt.ToString("O")">@RelativeTime.Format(pad.OpenedAt, now)</time><span class="name">/@pad.Name</span></a>
                     </li>
                 }
-            </ul>
+            </ol>
         </section>
     }
 </main>
